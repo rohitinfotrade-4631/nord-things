@@ -12,6 +12,7 @@ import {
   Layers,
   LayoutDashboard,
   LifeBuoy,
+  QrCode,
   Shield,
   Store,
   TrendingUp,
@@ -20,6 +21,7 @@ import {
 import { DashboardShell, usePanelTheme, type NavGroup } from "@/components/DashboardShell";
 import { SuperAdminBusiness } from "@/components/super-admin/SuperAdminBusiness";
 import { SuperAdminPlatform } from "@/components/super-admin/SuperAdminPlatform";
+import { QrMenuStudioPanel } from "@/components/QrMenuStudioPanel";
 import type {
   ApiKeyRecord,
   BackupLog,
@@ -87,6 +89,7 @@ export function SuperAdminClient({
         { id: "restaurants", label: "Multi-Restaurant Management", icon: Building2 },
         { id: "plans", label: "Subscriptions", icon: Layers },
         { id: "billing", label: "Billing", icon: CreditCard },
+        { id: "qr", label: "QR Menu Studio", icon: QrCode },
       ],
     },
     {
@@ -183,6 +186,9 @@ export function SuperAdminClient({
             setWebhooks(hooks);
           }}
         />
+      )}
+      {activeId === "qr" && (
+        <QrMenuStudioPanel theme={theme} restaurants={restaurants} />
       )}
     </DashboardShell>
   );

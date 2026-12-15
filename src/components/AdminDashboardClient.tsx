@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   MessageCircle,
   Package,
+  QrCode,
   Receipt,
   Shield,
   UserCheck,
@@ -24,6 +25,7 @@ import { AdminPosKds } from "@/components/admin/AdminPosKds";
 import { AdminOperations } from "@/components/admin/AdminOperations";
 import { AdminCustomerGrowth } from "@/components/admin/AdminCustomerGrowth";
 import { AdminReservationsAi } from "@/components/admin/AdminReservationsAi";
+import { QrMenuStudioPanel } from "@/components/QrMenuStudioPanel";
 import type {
   AdminOrder,
   ExpenseRecord,
@@ -116,6 +118,7 @@ export function AdminDashboardClient({
           badge: pendingKitchenCount > 0 ? pendingKitchenCount : undefined,
         },
         { id: "staff", label: "Staff Management", icon: UserCheck },
+        { id: "qr", label: "QR Menu Studio", icon: QrCode },
       ],
     },
     {
@@ -253,6 +256,10 @@ export function AdminDashboardClient({
             setReservations((prev) => prev.map((item) => (item.id === r.id ? r : item)))
           }
         />
+      )}
+
+      {activeId === "qr" && (
+        <QrMenuStudioPanel theme={theme} tables={initialPosData.tables} />
       )}
     </DashboardShell>
   );
