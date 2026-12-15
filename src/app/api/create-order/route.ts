@@ -43,6 +43,7 @@ export async function POST(req: NextRequest) {
       order_id: order.id,
       amount: order.amount,
       currency: order.currency,
+      key_id: keyId,
     });
   } catch (err: unknown) {
     const statusCode =

@@ -51,11 +51,6 @@ export function loadRazorpayScript(): Promise<boolean> {
 export async function openRazorpayCheckout(
   opts: RazorpayCheckoutOptions
 ): Promise<RazorpaySuccessResult> {
-  const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
-  if (!keyId) {
-    throw new Error("Razorpay public key is not configured.");
-  }
-
   const amountPaise = Math.round(Number(opts.amountInRupees || 0) * 100);
   if (amountPaise < 100) {
     throw new Error("Minimum payable amount is ₹1.");
@@ -80,6 +75,11 @@ export async function openRazorpayCheckout(
   const orderData = await orderRes.json();
   if (!orderRes.ok || !orderData.order_id) {
     throw new Error(orderData.error || "Failed to initialize Razorpay order.");
+  }
+
+  const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || orderData.key_id;
+  if (!keyId) {
+    throw new Error("Razorpay public key is not configured.");
   }
 
   return new Promise<RazorpaySuccessResult>((resolve, reject) => {
