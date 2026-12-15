@@ -39,12 +39,15 @@ export function ReceptionDeskClient({
   username,
 }: ReceptionDeskClientProps) {
   const router = useRouter();
-  const [tab, setTab] = useState<"orders" | "reservations" | "billing">("reservations");
+  const [tab, setTab] = useState<"orders" | "reservations" | "billing">("billing");
   const [orders, setOrders] = useState<OrderRecord[]>(initialOrders);
   const [reservations, setReservations] =
     useState<ReservationRecord[]>(initialReservations);
   const [orderSection, setOrderSection] = useState<
     "all" | "pending" | "preparing" | "ready" | "completed" | "cancelled"
+  >("all");
+  const [orderTypeFilter, setOrderTypeFilter] = useState<
+    "all" | "delivery" | "pickup" | "dine_in"
   >("all");
   const [resSection, setResSection] = useState<
     "upcoming" | "ongoing" | "completed" | "cancelled" | "all"
@@ -116,10 +119,11 @@ export function ReceptionDeskClient({
     router.refresh();
   };
 
-  const filteredOrders =
-    orderSection === "all"
-      ? orders
-      : orders.filter((o) => o.status === orderSection);
+  const filteredOrders = orders.filter((o) => {
+    if (orderSection !== "all" && o.status !== orderSection) return false;
+    if (orderTypeFilter !== "all" && o.delivery_type !== orderTypeFilter) return false;
+    return true;
+  });
 
   const filteredReservations = reservations.filter((r) => {
     if (resSection === "upcoming")
@@ -226,15 +230,15 @@ export function ReceptionDeskClient({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setTab("reservations")}
+              onClick={() => setTab("billing")}
               className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs uppercase tracking-[0.18em] cursor-pointer ${
-                tab === "reservations"
+                tab === "billing"
                   ? "bg-[#D4A857] text-[#070606] font-semibold"
                   : "bg-[#110F0E] text-[#B8AD9E] border border-[#D4A857]/15"
               }`}
             >
-              <CalendarDays className="w-3.5 h-3.5" />
-              Reservations ({reservations.length})
+              <Receipt className="w-3.5 h-3.5" />
+              Tables &amp; Billing
             </button>
             <button
               type="button"
@@ -246,19 +250,19 @@ export function ReceptionDeskClient({
               }`}
             >
               <ShoppingBag className="w-3.5 h-3.5" />
-              Orders &amp; History ({orders.length})
+              Online &amp; Take-Away ({orders.length})
             </button>
             <button
               type="button"
-              onClick={() => setTab("billing")}
+              onClick={() => setTab("reservations")}
               className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs uppercase tracking-[0.18em] cursor-pointer ${
-                tab === "billing"
+                tab === "reservations"
                   ? "bg-[#D4A857] text-[#070606] font-semibold"
                   : "bg-[#110F0E] text-[#B8AD9E] border border-[#D4A857]/15"
               }`}
             >
-              <Receipt className="w-3.5 h-3.5" />
-              Table Billing
+              <CalendarDays className="w-3.5 h-3.5" />
+              Reservations ({reservations.length})
             </button>
           </div>
 
@@ -287,33 +291,58 @@ export function ReceptionDeskClient({
                 </button>
               ))}
             </div>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {(
-                [
-                  { id: "all", label: "All" },
-                  { id: "pending", label: "Incoming" },
-                  { id: "preparing", label: "Preparing" },
-                  { id: "ready", label: "Ready" },
-                  { id: "completed", label: "Completed" },
-                  { id: "cancelled", label: "Cancelled" },
-                ] as const
-              ).map((st) => (
-                <button
-                  key={st.id}
-                  type="button"
-                  onClick={() => setOrderSection(st.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-[10px] uppercase tracking-[0.14em] cursor-pointer ${
-                    orderSection === st.id
-                      ? "bg-[#F3E6CE] text-[#070606] font-semibold"
-                      : "bg-[#110F0E] text-[#B8AD9E] border border-[#D4A857]/15"
-                  }`}
-                >
-                  {st.label}
-                </button>
-              ))}
+          ) : tab === "orders" ? (
+            <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { id: "all", label: "All Types" },
+                    { id: "delivery", label: "Online Delivery" },
+                    { id: "pickup", label: "Take Away" },
+                    { id: "dine_in", label: "Dine-In" },
+                  ] as const
+                ).map((tp) => (
+                  <button
+                    key={tp.id}
+                    type="button"
+                    onClick={() => setOrderTypeFilter(tp.id)}
+                    className={`px-3 py-1.5 rounded-full text-[10px] uppercase tracking-[0.14em] cursor-pointer ${
+                      orderTypeFilter === tp.id
+                        ? "bg-[#D4A857] text-[#070606] font-semibold"
+                        : "bg-[#110F0E] text-[#B8AD9E] border border-[#D4A857]/15"
+                    }`}
+                  >
+                    {tp.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { id: "all", label: "All Status" },
+                    { id: "pending", label: "Incoming" },
+                    { id: "preparing", label: "Preparing" },
+                    { id: "ready", label: "Ready" },
+                    { id: "completed", label: "Completed" },
+                    { id: "cancelled", label: "Cancelled" },
+                  ] as const
+                ).map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setOrderSection(st.id)}
+                    className={`px-3 py-1.5 rounded-full text-[10px] uppercase tracking-[0.14em] cursor-pointer ${
+                      orderSection === st.id
+                        ? "bg-[#F3E6CE] text-[#070606] font-semibold"
+                        : "bg-[#110F0E] text-[#B8AD9E] border border-[#D4A857]/15"
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          )}
+          ) : null}
         </div>
 
         {/* TABLE BILLING SECTION */}
