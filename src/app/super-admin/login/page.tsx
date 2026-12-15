@@ -3,12 +3,12 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ConciergeBell } from "lucide-react";
+import { ArrowLeft, Shield } from "lucide-react";
 import { NordLogo } from "@/components/Logo";
 
-export default function ReceptionLoginPage() {
+export default function SuperAdminLoginPage() {
   const router = useRouter();
-  const [username, setUsername] = useState("reception");
+  const [username, setUsername] = useState("superadmin");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -28,7 +28,11 @@ export default function ReceptionLoginPage() {
         setError(data.error || "Invalid credentials");
         return;
       }
-      router.push("/reception");
+      if (data.role !== "superadmin") {
+        setError("Super Admin privileges required for this portal.");
+        return;
+      }
+      router.push("/super-admin");
       router.refresh();
     } catch {
       setError("Network error during login");
@@ -52,12 +56,12 @@ export default function ReceptionLoginPage() {
         </div>
 
         <div className="flex items-center gap-2 text-[#D4A857] text-[11px] uppercase tracking-[0.26em] mb-2">
-          <ConciergeBell className="w-3.5 h-3.5" />
-          <span>Front Desk</span>
+          <Shield className="w-3.5 h-3.5" />
+          <span>Platform Administration</span>
         </div>
-        <h1 className="font-serif text-3xl text-[#F7F3EB]">Receptionist Sign In</h1>
+        <h1 className="font-serif text-3xl text-[#F7F3EB]">Super Admin Sign In</h1>
         <p className="mt-1.5 text-xs text-[#B8AD9E]">
-          Live order processing and table reservation desk.
+          Manage restaurants, subscriptions, platform billing, security, and backups.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -99,13 +103,18 @@ export default function ReceptionLoginPage() {
             disabled={loading}
             className="w-full py-3.5 rounded-full bg-[#D4A857] text-[#070606] text-xs font-semibold uppercase tracking-[0.22em] hover:bg-[#F3E6CE] transition-colors disabled:opacity-50 cursor-pointer"
           >
-            {loading ? "Signing In..." : "Open Reception Desk"}
+            {loading ? "Signing In..." : "Access Platform Console"}
           </button>
         </form>
 
-        <div className="mt-6 pt-4 border-t border-[#D4A857]/15 text-[11px] text-[#B8AD9E]/75">
-          Default local credentials: <code className="text-[#F3E6CE]">reception</code> /{" "}
-          <code className="text-[#F3E6CE]">reception2026</code>
+        <div className="mt-6 pt-4 border-t border-[#D4A857]/15 flex items-center justify-between text-[11px] text-[#B8AD9E]/75">
+          <span>
+            Default: <code className="text-[#F3E6CE]">superadmin</code> /{" "}
+            <code className="text-[#F3E6CE]">superadmin2026</code>
+          </span>
+          <Link href="/admin/login" className="text-[#D4A857] hover:underline">
+            Restaurant Admin →
+          </Link>
         </div>
       </div>
     </div>

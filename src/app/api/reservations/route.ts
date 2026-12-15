@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, mapReservationRow, newId } from "@/lib/db";
-import { getStaffSession } from "@/lib/auth";
+import { getAdminSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ reservation: mapReservationRow(row) });
   }
 
-  if (!(await getStaffSession())) {
+  if (!(await getAdminSession())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -84,7 +84,7 @@ export async function PATCH(req: NextRequest) {
   try {
     const body = await req.json();
     const db = getDb();
-    const isStaff = Boolean(await getStaffSession());
+    const isStaff = Boolean(await getAdminSession());
 
     // Guest self-service: cancel or reschedule by reservation_code + phone
     if (!isStaff) {

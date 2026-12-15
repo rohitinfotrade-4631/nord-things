@@ -10,6 +10,7 @@ import type {
   ReservationRecord,
 } from "@/types";
 import { DEFAULT_CMS_CONFIG, mergeCmsConfig } from "./cms";
+import { initPlatformSchema } from "./db-platform";
 
 const IS_VERCEL = Boolean(process.env.VERCEL);
 const DATA_DIR = IS_VERCEL ? "/tmp" : path.join(process.cwd(), "data");
@@ -40,6 +41,7 @@ function createDb(): Database.Database {
   initSchema(db);
   seedIfEmpty(db);
   ensureFiveStarExtensions(db);
+  initPlatformSchema(db);
   return db;
 }
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCmsConfig, getDb, mapOrderRow, newId } from "@/lib/db";
-import { getStaffSession } from "@/lib/auth";
+import { getAdminSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ order: mapOrderRow(row) });
   }
 
-  if (!(await getStaffSession())) {
+  if (!(await getAdminSession())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  if (!(await getStaffSession())) {
+  if (!(await getAdminSession())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

@@ -28,8 +28,8 @@ export default function AdminLoginPage() {
         setError(data.error || "Invalid credentials");
         return;
       }
-      if (data.role === "reception") {
-        router.push("/reception");
+      if (data.role === "superadmin") {
+        router.push("/super-admin");
       } else {
         router.push("/admin");
       }
@@ -107,11 +107,14 @@ export default function AdminLoginPage() {
           </button>
         </form>
 
-        <div className="mt-6 pt-4 border-t border-[#D4A857]/15 text-[11px] text-[#B8AD9E]/75">
-          Default local credentials: <code className="text-[#F3E6CE]">admin</code> /{" "}
-          <code className="text-[#F3E6CE]">nordthings2026</code> (override via{" "}
-          <code className="text-[#F3E6CE]">ADMIN_USERNAME</code> &amp;{" "}
-          <code className="text-[#F3E6CE]">ADMIN_PASSWORD</code> env vars).
+        <div className="mt-6 pt-4 border-t border-[#D4A857]/15 flex items-center justify-between text-[11px] text-[#B8AD9E]/75">
+          <span>
+            Default: <code className="text-[#F3E6CE]">admin</code> /{" "}
+            <code className="text-[#F3E6CE]">nordthings2026</code>
+          </span>
+          <Link href="/super-admin/login" className="text-[#D4A857] hover:underline">
+            Super Admin Portal →
+          </Link>
         </div>
       </div>
     </div>
