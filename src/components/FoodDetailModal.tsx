@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Check, Clock, Flame, Minus, Plus, ShoppingBag, X } from "lucide-react";
+import { Check, Clock, Flame, Minus, Plus, Share2, ShoppingBag, X } from "lucide-react";
 import {
   normalizeVariation,
   type CustomizationOption,
@@ -26,6 +26,24 @@ export function FoodDetailModal({ dish, onClose }: FoodDetailModalProps) {
   const [selectedVariation, setSelectedVariation] = useState<VariationOption | null>(null);
   const [selectedCustomizations, setSelectedCustomizations] = useState<CustomizationOption[]>([]);
   const [addedFeedback, setAddedFeedback] = useState(false);
+  const [sharedCopied, setSharedCopied] = useState(false);
+
+  const handleShareDish = async () => {
+    if (!dish) return;
+    const url = `${window.location.origin}/dish/${dish.slug}`;
+    const text = `${dish.name} — ${formatINR(dish.price)} at NORD THINGS`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: dish.name, text, url });
+        return;
+      } catch {
+        // fallback to clipboard
+      }
+    }
+    await navigator.clipboard.writeText(url);
+    setSharedCopied(true);
+    setTimeout(() => setSharedCopied(false), 2000);
+  };
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -136,7 +154,26 @@ export function FoodDetailModal({ dish, onClose }: FoodDetailModalProps) {
           onClick={(e) => e.stopPropagation()}
           className="relative w-[94vw] max-w-4xl rounded-3xl bg-[#110F0E] border border-[#D4A857]/30 overflow-hidden shadow-[0_40px_120px_rgba(0,0,0,0.92)] grid grid-cols-1 md:grid-cols-12 max-h-[90dvh] md:h-[min(640px,88dvh)]"
         >
-          {/* Close Button */}
+          {/* Share & Close Buttons */}
+          <button
+            type="button"
+            onClick={handleShareDish}
+            aria-label="Share dish link"
+            className="absolute top-4 right-16 z-30 h-10 px-3.5 rounded-full bg-[#070606]/85 border border-[#D4A857]/35 text-[#F3E6CE] inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] hover:bg-[#D4A857] hover:text-[#070606] transition-colors cursor-pointer"
+          >
+            {sharedCopied ? (
+              <>
+                <Check className="w-3.5 h-3.5" />
+                Copied
+              </>
+            ) : (
+              <>
+                <Share2 className="w-3.5 h-3.5" />
+                Share
+              </>
+            )}
+          </button>
+
           <button
             type="button"
             onClick={onClose}

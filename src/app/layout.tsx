@@ -19,13 +19,44 @@ const jakarta = Plus_Jakarta_Sans({
   weight: ["300", "400", "500", "600", "700"],
 });
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://nord-things.vercel.app";
+
 export const metadata: Metadata = {
-  title: "NORD THINGS — Fine Dining, Specialty Coffee & Culinary Craft",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "NORD THINGS — Kitchen & Café | Fine Dining & Specialty Coffee",
+    template: "%s | NORD THINGS",
+  },
   description:
     "Discover extraordinary flavours at NORD THINGS. Luxury restaurant & café blending Nordic minimalism, open-fire gastronomy, artisan coffee, and modern Indian, Pan-Asian & European plates.",
   icons: {
     icon: "/icon.png",
     apple: "/icon.png",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    url: SITE_URL,
+    siteName: "NORD THINGS · Kitchen & Café",
+    title: "NORD THINGS — Kitchen & Café | Good Food. Great Moments.",
+    description:
+      "Fine dining, single-origin Nordic coffee, 35-day dry-aged cuts, wood-fired sourdough & table reservations.",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "NORD THINGS — Kitchen & Café",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "NORD THINGS — Kitchen & Café | Good Food. Great Moments.",
+    description:
+      "Fine dining, single-origin Nordic coffee, 35-day dry-aged cuts & table reservations.",
+    images: ["/opengraph-image"],
   },
 };
 
