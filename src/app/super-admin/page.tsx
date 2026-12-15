@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSuperAdminSession } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { getCmsConfig, getDb, mapCategoryRow, mapMenuItemRow } from "@/lib/db";
 import { SuperAdminClient } from "@/components/SuperAdminClient";
 import type {
   ApiKeyRecord,
@@ -60,6 +60,23 @@ export default async function SuperAdminPage() {
     db.prepare("SELECT COUNT(*) as c FROM reservations").get() as { c: number }
   ).c;
   const menuCount = (db.prepare("SELECT COUNT(*) as c FROM menu_items").get() as { c: number }).c;
+  const categories = db
+    .prepare("SELECT * FROM categories ORDER BY display_order ASC, name ASC")
+    .all()
+    .map((r) => mapCategoryRow(r as Record<string, unknown>));
+  const items = db
+    .prepare(
+      `SELECT m.*, c.name as category_name, c.slug as category_slug
+       FROM menu_items m
+       JOIN categories c ON m.category_id = c.id
+       ORDER BY m.display_order ASC, m.name ASC`
+    )
+    .all()
+    .map((r) => mapMenuItemRow(r as Record<string, unknown>));
+  const cms = getCmsConfig(db);
+  const waRow = db
+    .prepare("SELECT value FROM settings WHERE key = 'whatsapp_number'")
+    .get() as { value: string } | undefined;
   const mem = process.memoryUsage();
 
   return (
@@ -74,6 +91,10 @@ export default async function SuperAdminPage() {
       initialApiKeys={apiKeys}
       initialWebhooks={webhooks}
       initialBackups={backups}
+      initialCategories={categories}
+      initialItems={items}
+      initialCms={cms}
+      initialWhatsapp={waRow?.value || "919876543210"}
       initialSystemHealth={{
         dbStatus: "connected",
         ordersCount,

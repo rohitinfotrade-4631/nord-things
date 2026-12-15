@@ -17,7 +17,7 @@ export default function HomePage() {
       `SELECT m.*, c.name as category_name, c.slug as category_slug
        FROM menu_items m
        JOIN categories c ON m.category_id = c.id
-       WHERE m.is_available = 1 AND c.is_active = 1
+       WHERE m.is_available = 1 AND c.is_active = 1 AND COALESCE(m.show_on_public, 1) = 1
        ORDER BY m.display_order ASC, m.name ASC`
     )
     .all()

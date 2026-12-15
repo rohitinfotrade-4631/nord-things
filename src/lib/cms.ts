@@ -136,6 +136,13 @@ export const DEFAULT_CMS_CONFIG: CmsConfig = {
     reservationConfirmationMessage:
       "Your table request is registered. Our concierge will confirm shortly.",
   },
+  legal: {
+    privacyPolicy:
+      "We respect your privacy. Guest contact details collected for orders and table reservations are used strictly to fulfill your dining experience and are never sold to third parties.",
+    termsText:
+      "Menu prices are in INR and subject to applicable GST. Table reservations with ₹500 advance deposit are 100% redeemable against your dining bill.",
+    showPrivacyPolicy: true,
+  },
 };
 
 export function mergeCmsConfig(raw: string | undefined): CmsConfig {
@@ -169,6 +176,12 @@ export function mergeCmsConfig(raw: string | undefined): CmsConfig {
       ourStory: { ...DEFAULT_CMS_CONFIG.ourStory, ...parsed.ourStory },
       contact: { ...DEFAULT_CMS_CONFIG.contact, ...parsed.contact },
       commerce: { ...DEFAULT_CMS_CONFIG.commerce, ...parsed.commerce },
+      legal: {
+        privacyPolicy: parsed.legal?.privacyPolicy ?? DEFAULT_CMS_CONFIG.legal!.privacyPolicy,
+        termsText: parsed.legal?.termsText ?? DEFAULT_CMS_CONFIG.legal!.termsText,
+        showPrivacyPolicy:
+          parsed.legal?.showPrivacyPolicy ?? DEFAULT_CMS_CONFIG.legal!.showPrivacyPolicy,
+      },
     };
   } catch {
     return DEFAULT_CMS_CONFIG;

@@ -46,8 +46,9 @@ export async function POST(req: NextRequest) {
       INSERT INTO menu_items (
         id, category_id, name, slug, description, full_description, price, image_url,
         is_veg, is_bestseller, is_chef_special, is_available,
-        sizes_json, variations_json, customizations_json, prep_time, calories, display_order, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        sizes_json, variations_json, customizations_json, prep_time, calories, display_order,
+        show_on_public, show_on_qr, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id,
       categoryId,
@@ -67,6 +68,8 @@ export async function POST(req: NextRequest) {
       String(body.prep_time || "15 mins"),
       String(body.calories || ""),
       Number(body.display_order || 0),
+      body.show_on_public === false ? 0 : 1,
+      body.show_on_qr === false ? 0 : 1,
       now
     );
 
@@ -120,7 +123,9 @@ export async function PUT(req: NextRequest) {
         customizations_json = ?,
         prep_time = ?,
         calories = ?,
-        display_order = ?
+        display_order = ?,
+        show_on_public = ?,
+        show_on_qr = ?
       WHERE id = ?
     `).run(
       body.category_id !== undefined ? String(body.category_id) : existing.category_id,
@@ -139,6 +144,8 @@ export async function PUT(req: NextRequest) {
       body.prep_time !== undefined ? String(body.prep_time) : existing.prep_time,
       body.calories !== undefined ? String(body.calories) : existing.calories,
       body.display_order !== undefined ? Number(body.display_order) : existing.display_order,
+      body.show_on_public !== undefined ? (body.show_on_public ? 1 : 0) : (existing.show_on_public ?? 1),
+      body.show_on_qr !== undefined ? (body.show_on_qr ? 1 : 0) : (existing.show_on_qr ?? 1),
       id
     );
 

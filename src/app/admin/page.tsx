@@ -121,6 +121,7 @@ export default async function AdminPage() {
       initialLoyaltyCampaigns={loyaltyCampaigns}
       initialWhatsappLogs={whatsappLogs}
       initialPosData={posData}
+      initialCms={cms}
     />
   );
 }

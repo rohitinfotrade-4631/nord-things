@@ -10,6 +10,7 @@ import {
   Calendar,
   ChefHat,
   CreditCard,
+  Globe,
   LayoutDashboard,
   MessageCircle,
   Package,
@@ -18,6 +19,7 @@ import {
   Shield,
   UserCheck,
   Users,
+  UtensilsCrossed,
 } from "lucide-react";
 import { DashboardShell, usePanelTheme, type NavGroup } from "@/components/DashboardShell";
 import { AdminOverviewAnalytics } from "@/components/admin/AdminOverviewAnalytics";
@@ -26,6 +28,7 @@ import { AdminOperations } from "@/components/admin/AdminOperations";
 import { AdminCustomerGrowth } from "@/components/admin/AdminCustomerGrowth";
 import { AdminReservationsAi } from "@/components/admin/AdminReservationsAi";
 import { QrMenuStudioPanel } from "@/components/QrMenuStudioPanel";
+import { MenuAndCmsManager } from "@/components/MenuAndCmsManager";
 import type {
   AdminOrder,
   ExpenseRecord,
@@ -37,7 +40,7 @@ import type {
   StaffMember,
   WhatsAppLog,
 } from "@/components/admin/AdminTypes";
-import type { Category, MenuItem, ReservationRecord } from "@/types";
+import type { Category, CmsConfig, MenuItem, ReservationRecord } from "@/types";
 
 interface AdminDashboardClientProps {
   username: string;
@@ -55,6 +58,7 @@ interface AdminDashboardClientProps {
   initialLoyaltyCampaigns: LoyaltyCampaign[];
   initialWhatsappLogs: WhatsAppLog[];
   initialPosData: PosOverviewData;
+  initialCms: CmsConfig;
 }
 
 export function AdminDashboardClient({
@@ -73,10 +77,15 @@ export function AdminDashboardClient({
   initialLoyaltyCampaigns,
   initialWhatsappLogs,
   initialPosData,
+  initialCms,
 }: AdminDashboardClientProps) {
   const router = useRouter();
   const [theme, toggleTheme] = usePanelTheme();
   const [activeId, setActiveId] = useState("dashboard");
+
+  const [categories, setCategories] = useState<Category[]>(initialCategories);
+  const [items, setItems] = useState<MenuItem[]>(initialItems);
+  const [cms, setCms] = useState<CmsConfig>(initialCms);
 
   const [orders, setOrders] = useState<AdminOrder[]>(initialOrders);
   const [reservations, setReservations] = useState<ReservationRecord[]>(initialReservations);
@@ -118,6 +127,7 @@ export function AdminDashboardClient({
           badge: pendingKitchenCount > 0 ? pendingKitchenCount : undefined,
         },
         { id: "staff", label: "Staff Management", icon: UserCheck },
+        { id: "menu-cms", label: "Menu & Categories", icon: UtensilsCrossed },
         { id: "qr", label: "QR Menu Studio", icon: QrCode },
       ],
     },
@@ -139,6 +149,7 @@ export function AdminDashboardClient({
           icon: Calendar,
           badge: pendingResCount > 0 ? pendingResCount : undefined,
         },
+        { id: "site-cms", label: "Website & Brand CMS", icon: Globe },
         { id: "ai", label: "AI Assistant", icon: Bot },
       ],
     },
@@ -182,8 +193,8 @@ export function AdminDashboardClient({
           reservations={reservations}
           inventory={inventory}
           expenses={expenses}
-          categories={initialCategories}
-          items={initialItems}
+          categories={categories}
+          items={items}
           onNavigate={setActiveId}
         />
       )}
@@ -192,8 +203,8 @@ export function AdminDashboardClient({
         <AdminPosKds
           mode={activeId}
           theme={theme}
-          categories={initialCategories}
-          items={initialItems}
+          categories={categories}
+          items={items}
           orders={orders}
           initialPosData={initialPosData}
           onOrderCreated={(order) => setOrders((prev) => [order, ...prev])}
@@ -260,6 +271,23 @@ export function AdminDashboardClient({
 
       {activeId === "qr" && (
         <QrMenuStudioPanel theme={theme} tables={initialPosData.tables} />
+      )}
+
+      {(activeId === "menu-cms" || activeId === "site-cms") && (
+        <MenuAndCmsManager
+          mode={activeId === "menu-cms" ? "menu" : "cms"}
+          theme={theme}
+          categories={categories}
+          items={items}
+          cms={cms}
+          whatsappNumber={whatsappNumber}
+          onCategoriesChange={setCategories}
+          onItemsChange={setItems}
+          onCmsSaved={(nextCms, nextWa) => {
+            setCms(nextCms);
+            setWhatsappNumber(nextWa);
+          }}
+        />
       )}
     </DashboardShell>
   );

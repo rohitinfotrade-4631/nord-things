@@ -233,6 +233,14 @@ export function initPlatformSchema(db: Database.Database) {
     db.exec("ALTER TABLE orders ADD COLUMN razorpay_payment_id TEXT NOT NULL DEFAULT ''");
   }
 
+  const itemCols = db.prepare("PRAGMA table_info(menu_items)").all() as { name: string }[];
+  if (!itemCols.some((c) => c.name === "show_on_public")) {
+    db.exec("ALTER TABLE menu_items ADD COLUMN show_on_public INTEGER NOT NULL DEFAULT 1");
+  }
+  if (!itemCols.some((c) => c.name === "show_on_qr")) {
+    db.exec("ALTER TABLE menu_items ADD COLUMN show_on_qr INTEGER NOT NULL DEFAULT 1");
+  }
+
   initPosSchema(db);
   seedPlatformData(db);
 }

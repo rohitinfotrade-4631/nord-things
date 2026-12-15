@@ -1144,6 +1144,8 @@ export function mapMenuItemRow(row: Record<string, unknown>): MenuItem {
     prep_time: String(row.prep_time || "15 mins"),
     calories: String(row.calories || ""),
     display_order: Number(row.display_order || 0),
+    show_on_public: row.show_on_public === undefined ? true : Boolean(row.show_on_public),
+    show_on_qr: row.show_on_qr === undefined ? true : Boolean(row.show_on_qr),
     created_at: String(row.created_at),
   };
 }

@@ -8,6 +8,7 @@ import {
   Building2,
   CreditCard,
   Database,
+  Globe,
   KeyRound,
   Layers,
   LayoutDashboard,
@@ -17,11 +18,14 @@ import {
   Store,
   TrendingUp,
   Users,
+  UtensilsCrossed,
 } from "lucide-react";
 import { DashboardShell, usePanelTheme, type NavGroup } from "@/components/DashboardShell";
 import { SuperAdminBusiness } from "@/components/super-admin/SuperAdminBusiness";
 import { SuperAdminPlatform } from "@/components/super-admin/SuperAdminPlatform";
 import { QrMenuStudioPanel } from "@/components/QrMenuStudioPanel";
+import { MenuAndCmsManager } from "@/components/MenuAndCmsManager";
+import type { Category, CmsConfig, MenuItem } from "@/types";
 import type {
   ApiKeyRecord,
   BackupLog,
@@ -46,6 +50,10 @@ interface Props {
   initialApiKeys: ApiKeyRecord[];
   initialWebhooks: WebhookRecord[];
   initialBackups: BackupLog[];
+  initialCategories: Category[];
+  initialItems: MenuItem[];
+  initialCms: CmsConfig;
+  initialWhatsapp: string;
   initialSystemHealth: SystemHealth;
 }
 
@@ -60,11 +68,20 @@ export function SuperAdminClient({
   initialApiKeys,
   initialWebhooks,
   initialBackups,
+  initialCategories,
+  initialItems,
+  initialCms,
+  initialWhatsapp,
   initialSystemHealth,
 }: Props) {
   const router = useRouter();
   const [theme, toggleTheme] = usePanelTheme();
   const [activeId, setActiveId] = useState("dashboard");
+
+  const [categories, setCategories] = useState<Category[]>(initialCategories);
+  const [items, setItems] = useState<MenuItem[]>(initialItems);
+  const [cms, setCms] = useState<CmsConfig>(initialCms);
+  const [whatsappNumber, setWhatsappNumber] = useState(initialWhatsapp);
 
   const [restaurants, setRestaurants] = useState<RestaurantRecord[]>(initialRestaurants);
   const [plans, setPlans] = useState<SubscriptionPlan[]>(initialPlans);
@@ -89,6 +106,8 @@ export function SuperAdminClient({
         { id: "restaurants", label: "Multi-Restaurant Management", icon: Building2 },
         { id: "plans", label: "Subscriptions", icon: Layers },
         { id: "billing", label: "Billing", icon: CreditCard },
+        { id: "menu-cms", label: "Menu & Categories", icon: UtensilsCrossed },
+        { id: "site-cms", label: "Website & Brand CMS", icon: Globe },
         { id: "qr", label: "QR Menu Studio", icon: QrCode },
       ],
     },
@@ -189,6 +208,23 @@ export function SuperAdminClient({
       )}
       {activeId === "qr" && (
         <QrMenuStudioPanel theme={theme} restaurants={restaurants} />
+      )}
+
+      {(activeId === "menu-cms" || activeId === "site-cms") && (
+        <MenuAndCmsManager
+          mode={activeId === "menu-cms" ? "menu" : "cms"}
+          theme={theme}
+          categories={categories}
+          items={items}
+          cms={cms}
+          whatsappNumber={whatsappNumber}
+          onCategoriesChange={setCategories}
+          onItemsChange={setItems}
+          onCmsSaved={(nextCms, nextWa) => {
+            setCms(nextCms);
+            setWhatsappNumber(nextWa);
+          }}
+        />
       )}
     </DashboardShell>
   );

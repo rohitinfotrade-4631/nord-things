@@ -46,6 +46,8 @@ export interface MenuItem {
   prep_time: string;
   calories: string;
   display_order: number;
+  show_on_public?: boolean;
+  show_on_qr?: boolean;
   created_at: string;
 }
 
@@ -188,6 +190,11 @@ export interface CmsConfig {
     reservationAdvance: number;
     orderConfirmationMessage: string;
     reservationConfirmationMessage: string;
+  };
+  legal?: {
+    privacyPolicy: string;
+    termsText: string;
+    showPrivacyPolicy: boolean;
   };
 }
 
