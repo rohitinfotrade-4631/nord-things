@@ -1,0 +1,117 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getCmsConfig, getDb, mapOrderRow, newId } from "@/lib/db";
+import { getStaffSession } from "@/lib/auth";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(req: NextRequest) {
+  const db = getDb();
+  const orderNumber = req.nextUrl.searchParams.get("orderNumber")?.trim();
+
+  // Public live single-order tracking by orderNumber
+  if (orderNumber) {
+    const row = db
+      .prepare("SELECT * FROM orders WHERE order_number = ?")
+      .get(orderNumber) as Record<string, unknown> | undefined;
+    if (!row) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+    return NextResponse.json({ order: mapOrderRow(row) });
+  }
+
+  if (!(await getStaffSession())) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const rows = db.prepare("SELECT * FROM orders ORDER BY created_at DESC").all();
+  return NextResponse.json({
+    orders: rows.map((r) => mapOrderRow(r as Record<string, unknown>)),
+  });
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const customerName = String(body.customer_name || "").trim();
+    const customerPhone = String(body.customer_phone || "").trim();
+    const items = Array.isArray(body.items) ? body.items : [];
+
+    if (!customerName || !customerPhone || items.length === 0) {
+      return NextResponse.json(
+        { error: "Name, phone number, and at least one item are required." },
+        { status: 400 }
+      );
+    }
+
+    const db = getDb();
+    const cms = getCmsConfig(db);
+    const gstPercent = Number(cms.commerce?.gstPercent ?? 5);
+
+    const subtotal = items.reduce(
+      (sum: number, item: { unitPrice: number; quantity: number }) =>
+        sum + Number(item.unitPrice || 0) * Number(item.quantity || 1),
+      0
+    );
+    const tax = Math.round(subtotal * (gstPercent / 100));
+    const total = subtotal + tax;
+
+    const id = newId("ord");
+    const orderNumber = `NT-${Math.floor(1000 + Math.random() * 9000)}`;
+    const now = new Date().toISOString();
+
+    db.prepare(`
+      INSERT INTO orders (
+        id, order_number, customer_name, customer_phone, customer_email,
+        delivery_type, table_or_address, notes, items_json, subtotal, tax, total, status, channel, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+    `).run(
+      id,
+      orderNumber,
+      customerName,
+      customerPhone,
+      String(body.customer_email || ""),
+      String(body.delivery_type || "dine_in"),
+      String(body.table_or_address || ""),
+      String(body.notes || ""),
+      JSON.stringify(items),
+      subtotal,
+      tax,
+      total,
+      body.channel === "whatsapp" ? "whatsapp" : "web",
+      now
+    );
+
+    const created = db.prepare("SELECT * FROM orders WHERE id = ?").get(id) as Record<string, unknown>;
+    return NextResponse.json({ order: mapOrderRow(created) }, { status: 201 });
+  } catch (err) {
+    console.error("POST /api/orders error:", err);
+    return NextResponse.json({ error: "Failed to place order" }, { status: 500 });
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  if (!(await getStaffSession())) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const body = await req.json();
+    const id = String(body.id || "");
+    const status = String(body.status || "");
+    const allowed = ["pending", "preparing", "ready", "completed", "cancelled"];
+    if (!id || !allowed.includes(status)) {
+      return NextResponse.json({ error: "Invalid order id or status" }, { status: 400 });
+    }
+
+    const db = getDb();
+    db.prepare("UPDATE orders SET status = ? WHERE id = ?").run(status, id);
+    const updated = db.prepare("SELECT * FROM orders WHERE id = ?").get(id) as Record<string, unknown> | undefined;
+    if (!updated) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+    return NextResponse.json({ order: mapOrderRow(updated) });
+  } catch (err) {
+    console.error("PATCH /api/orders error:", err);
+    return NextResponse.json({ error: "Failed to update order" }, { status: 500 });
+  }
+}

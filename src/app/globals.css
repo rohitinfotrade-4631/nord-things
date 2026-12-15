@@ -1,26 +1,177 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-serif);
+  --font-sans: var(--font-sans);
+  --color-obsidian: #070606;
+  --color-charcoal: #110f0e;
+  --color-espresso: #1e1612;
+  --color-umber: #2a1e17;
+  --color-gold: #d4a857;
+  --color-cream: #f3e6ce;
+  --color-ivory: #f7f3eb;
+  --color-beige: #b8ad9e;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html,
+body {
+  background-color: #070606;
+  color: #f7f3eb;
+  overflow-x: clip;
+}
+
+/* Native <dialog> modal scroll-lock & backdrop styling */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  border: none;
+  padding: 0;
+  background: transparent;
+  color: #f7f3eb;
+  max-width: none;
+  max-height: none;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(4, 3, 3, 0.84);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Editorial scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0b0908;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #3a2d24;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #d4a857;
+}
+
+/* Hide horizontal scrollbar on touch category strip while keeping scrollability */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Subtle grain texture overlay */
+.grain-overlay {
+  background-image: radial-gradient(rgba(243, 230, 206, 0.04) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+/* Dish Video Layering — Cinematic Ken Burns & Warm Light Sweep */
+@media (prefers-reduced-motion: no-preference) {
+  .animate-float-slow {
+    animation: floatSlow 6s ease-in-out infinite;
+  }
+
+  .dish-video-kenburns {
+    animation: dishKenBurns 14s ease-in-out infinite alternate;
+  }
+
+  .dish-video-sweep {
+    animation: dishLightSweep 7s ease-in-out infinite;
+  }
+
+  .dish-steam-rise {
+    animation: dishSteamRise 6s ease-in-out infinite;
+  }
+
+  .nord-shimmer {
+    background: linear-gradient(
+      110deg,
+      #110f0e 20%,
+      #1e1612 38%,
+      rgba(212, 168, 87, 0.22) 50%,
+      #1e1612 62%,
+      #110f0e 80%
+    );
+    background-size: 220% 100%;
+    animation: nordShimmerSweep 1.8s ease-in-out infinite;
+  }
+
+  .nord-orbit-spin {
+    animation: nordOrbitSpin 2.6s linear infinite;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@keyframes nordShimmerSweep {
+  0% {
+    background-position: 120% 0;
+  }
+  100% {
+    background-position: -120% 0;
+  }
+}
+
+@keyframes nordOrbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes dishKenBurns {
+  0% {
+    transform: scale(1) translate3d(0%, 0%, 0);
+  }
+  50% {
+    transform: scale(1.08) translate3d(-1.5%, -1%, 0);
+  }
+  100% {
+    transform: scale(1.12) translate3d(1.5%, -1.5%, 0);
+  }
+}
+
+@keyframes dishLightSweep {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: translateX(-35%) skewX(-18deg);
+  }
+  50% {
+    opacity: 0.42;
+    transform: translateX(135%) skewX(-18deg);
+  }
+}
+
+@keyframes dishSteamRise {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.95);
+  }
+  45% {
+    opacity: 0.38;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-28px) scale(1.12);
+  }
 }
