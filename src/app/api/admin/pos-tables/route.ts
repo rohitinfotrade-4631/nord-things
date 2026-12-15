@@ -481,6 +481,34 @@ export async function POST(req: NextRequest) {
           body.is_active ? 1 : 0,
           tableId
         );
+      } else if (mode === "set_visible_count") {
+        const count = Math.max(1, Math.min(30, Number(body.count || 8)));
+        const existingTables = db
+          .prepare("SELECT * FROM restaurant_tables WHERE restaurant_id = ? ORDER BY display_order ASC, table_number ASC")
+          .all(restaurantId) as { id: string; display_order: number }[];
+
+        for (let i = existingTables.length + 1; i <= count; i++) {
+          const numStr = `Table ${String(i).padStart(2, "0")}`;
+          db.prepare(
+            `INSERT INTO restaurant_tables (id, restaurant_id, table_number, name, capacity, is_active, display_order, created_at)
+             VALUES (?, ?, ?, ?, 4, 1, ?, ?)`
+          ).run(newId("tbl"), restaurantId, numStr, numStr, i, now);
+        }
+
+        const allTables = db
+          .prepare("SELECT id FROM restaurant_tables WHERE restaurant_id = ? ORDER BY display_order ASC, table_number ASC")
+          .all(restaurantId) as { id: string }[];
+
+        allTables.forEach((tb, idx) => {
+          const shouldBeActive = idx < count ? 1 : 0;
+          if (!shouldBeActive) {
+            const hasSess = db
+              .prepare("SELECT id FROM table_sessions WHERE table_id = ? AND status != 'completed'")
+              .get(tb.id);
+            if (hasSess) return;
+          }
+          db.prepare("UPDATE restaurant_tables SET is_active = ? WHERE id = ?").run(shouldBeActive, tb.id);
+        });
       } else if (mode === "delete") {
         const tableId = String(body.tableId || "");
         const hasActive = db

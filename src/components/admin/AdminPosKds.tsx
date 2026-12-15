@@ -138,6 +138,13 @@ export function AdminPosKds({
   const [newTblNum, setNewTblNum] = useState("");
   const [newTblName, setNewTblName] = useState("");
   const [newTblCap, setNewTblCap] = useState("4");
+  const [visibleCount, setVisibleCount] = useState(() =>
+    String(initialPosData.tables.filter((x) => x.is_active).length || 8)
+  );
+  const [editTblId, setEditTblId] = useState<string | null>(null);
+  const [editTblNum, setEditTblNum] = useState("");
+  const [editTblName, setEditTblName] = useState("");
+  const [editTblCap, setEditTblCap] = useState("4");
 
   // KDS Filter
   const [kdsFilter, setKdsFilter] = useState<"active" | "new" | "preparing" | "ready">("active");
@@ -1721,6 +1728,64 @@ export function AdminPosKds({
 
       {posSubView === "settings" && (
         <div className="space-y-6">
+          {/* Quick Floor Table Count */}
+          <div className={`flex flex-wrap items-center justify-between gap-3 rounded-xl p-5 ${t.card}`}>
+            <div>
+              <h3 className={`text-sm font-semibold ${t.heading}`}>
+                Number of Tables Shown on POS Floor
+              </h3>
+              <p className={`text-xs ${t.muted}`}>
+                Configure how many active tables appear on the floor grid (e.g. 5, 6, 8, or custom).
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {[5, 6, 8, 10, 12].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => {
+                    setVisibleCount(String(n));
+                    posAction(
+                      { action: "manage_table", mode: "set_visible_count", count: n },
+                      `POS floor set to ${n} tables`
+                    );
+                  }}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
+                    posData.tables.filter((x) => x.is_active).length === n
+                      ? t.primaryBtn
+                      : t.secondaryBtn
+                  }`}
+                >
+                  {n} Tables
+                </button>
+              ))}
+              <input
+                type="number"
+                min={1}
+                max={30}
+                value={visibleCount}
+                onChange={(e) => setVisibleCount(e.target.value)}
+                className={`w-16 rounded-lg px-2.5 py-1.5 text-xs text-center ${t.input}`}
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  posAction(
+                    {
+                      action: "manage_table",
+                      mode: "set_visible_count",
+                      count: Number(visibleCount || 8),
+                    },
+                    `POS floor set to ${visibleCount} tables`
+                  )
+                }
+                className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold ${t.primaryBtn}`}
+              >
+                Apply
+              </button>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <form onSubmit={createTable} className={`space-y-3 rounded-xl p-5 ${t.card}`}>
               <h3 className={`text-sm font-semibold ${t.heading}`}>Add Restaurant Table</h3>
@@ -1812,19 +1877,51 @@ export function AdminPosKds({
                   <th className="px-4 py-3">Capacity</th>
                   <th className="px-4 py-3">Occupancy</th>
                   <th className="px-4 py-3">Active</th>
-                  <th className="px-4 py-3 text-right">Delete</th>
+                  <th className="px-4 py-3 text-right">Edit / Delete</th>
                 </tr>
               </thead>
               <tbody>
                 {posData.tables.map((tb) => {
                   const hasSess = activeSessionByTable.has(tb.id);
+                  const isEditing = editTblId === tb.id;
                   return (
                     <tr key={tb.id} className={t.tableRow}>
                       <td className="px-4 py-3">
-                        <p className={`font-semibold ${t.heading}`}>{tb.table_number}</p>
-                        <p className={`text-[11px] ${t.muted}`}>{tb.name}</p>
+                        {isEditing ? (
+                          <div className="flex flex-col gap-1.5 sm:flex-row">
+                            <input
+                              value={editTblNum}
+                              onChange={(e) => setEditTblNum(e.target.value)}
+                              placeholder="Table 01"
+                              className={`w-28 rounded px-2 py-1 text-xs ${t.input}`}
+                            />
+                            <input
+                              value={editTblName}
+                              onChange={(e) => setEditTblName(e.target.value)}
+                              placeholder="Family Seats"
+                              className={`w-36 rounded px-2 py-1 text-xs ${t.input}`}
+                            />
+                          </div>
+                        ) : (
+                          <>
+                            <p className={`font-semibold ${t.heading}`}>{tb.table_number}</p>
+                            <p className={`text-[11px] ${t.muted}`}>{tb.name}</p>
+                          </>
+                        )}
                       </td>
-                      <td className="px-4 py-3">{tb.capacity} seats</td>
+                      <td className="px-4 py-3">
+                        {isEditing ? (
+                          <input
+                            type="number"
+                            min={1}
+                            value={editTblCap}
+                            onChange={(e) => setEditTblCap(e.target.value)}
+                            className={`w-16 rounded px-2 py-1 text-xs ${t.input}`}
+                          />
+                        ) : (
+                          `${tb.capacity} seats`
+                        )}
+                      </td>
                       <td className="px-4 py-3">
                         {hasSess ? (
                           <span className="text-amber-400 font-semibold">Occupied</span>
@@ -1853,20 +1950,64 @@ export function AdminPosKds({
                         </button>
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <button
-                          disabled={hasSess}
-                          onClick={() =>
-                            posAction({
-                              action: "manage_table",
-                              mode: "delete",
-                              tableId: tb.id,
-                            })
-                          }
-                          title={hasSess ? "Cannot delete table with active order" : "Delete table"}
-                          className="p-1 text-rose-500 disabled:opacity-30"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          {isEditing ? (
+                            <>
+                              <button
+                                onClick={async () => {
+                                  await posAction(
+                                    {
+                                      action: "manage_table",
+                                      mode: "update",
+                                      tableId: tb.id,
+                                      table_number: editTblNum,
+                                      name: editTblName,
+                                      capacity: Number(editTblCap || 4),
+                                      is_active: Boolean(tb.is_active),
+                                    },
+                                    "Table updated"
+                                  );
+                                  setEditTblId(null);
+                                }}
+                                className={`rounded px-2.5 py-1 text-[10px] font-semibold ${t.primaryBtn}`}
+                              >
+                                Save
+                              </button>
+                              <button
+                                onClick={() => setEditTblId(null)}
+                                className={`rounded px-2 py-1 text-[10px] ${t.secondaryBtn}`}
+                              >
+                                Cancel
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              onClick={() => {
+                                setEditTblId(tb.id);
+                                setEditTblNum(tb.table_number);
+                                setEditTblName(tb.name);
+                                setEditTblCap(String(tb.capacity));
+                              }}
+                              className={`rounded px-2.5 py-1 text-[10px] font-medium ${t.secondaryBtn}`}
+                            >
+                              Edit
+                            </button>
+                          )}
+                          <button
+                            disabled={hasSess}
+                            onClick={() =>
+                              posAction({
+                                action: "manage_table",
+                                mode: "delete",
+                                tableId: tb.id,
+                              })
+                            }
+                            title={hasSess ? "Cannot delete table with active order" : "Delete table"}
+                            className="p-1 text-rose-500 disabled:opacity-30"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
