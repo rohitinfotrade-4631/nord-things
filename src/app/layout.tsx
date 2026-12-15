@@ -30,9 +30,42 @@ export const metadata: Metadata = {
   },
   description:
     "Discover extraordinary flavours at NORD THINGS. Luxury restaurant & café blending Nordic minimalism, open-fire gastronomy, artisan coffee, and modern Indian, Pan-Asian & European plates.",
+  keywords: [
+    "NORD THINGS",
+    "Nord Things Kitchen and Cafe",
+    "luxury restaurant",
+    "specialty coffee cafe",
+    "fine dining",
+    "dry aged wagyu steak",
+    "wood fired sourdough pizza",
+    "indian fine dining",
+    "table reservation",
+    "online food ordering",
+  ],
+  authors: [{ name: "NORD THINGS Kitchen & Café" }],
+  creator: "NORD THINGS",
+  publisher: "NORD THINGS",
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   icons: {
-    icon: "/icon.png",
-    apple: "/icon.png",
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/apple-icon", sizes: "180x180", type: "image/png" },
+    ],
+    shortcut: "/icon.svg",
+    apple: "/apple-icon",
   },
   openGraph: {
     type: "website",
@@ -65,12 +98,35 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Restaurant",
+    name: "NORD THINGS — Kitchen & Café",
+    url: SITE_URL,
+    image: `${SITE_URL}/opengraph-image`,
+    logo: `${SITE_URL}/icon.svg`,
+    description:
+      "Luxury restaurant & specialty café blending Nordic minimalism, open-fire gastronomy, artisan coffee, and modern Indian, Pan-Asian & European cuisine.",
+    servesCuisine: ["Nordic", "Modern Indian", "European", "Pan-Asian", "Specialty Coffee"],
+    priceRange: "₹₹₹",
+    acceptsReservations: "True",
+    hasMenu: `${SITE_URL}/menu`,
+    potentialAction: {
+      "@type": "ReserveAction",
+      target: `${SITE_URL}/reservation`,
+    },
+  };
+
   return (
     <html
       lang="en"
       className={`${cormorant.variable} ${jakarta.variable} scroll-smooth`}
     >
       <body className="bg-[#070606] text-[#F7F3EB] font-sans antialiased selection:bg-[#D4A857]/30 selection:text-[#F3E6CE] overflow-x-hidden">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <MotionProvider>
           <BrandPreloader />
           <DietProvider>
