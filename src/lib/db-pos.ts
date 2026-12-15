@@ -207,7 +207,15 @@ export function attachQrOrderToTable(
     size?: string;
     variation?: string;
     customizations?: string[];
-  }[]
+  }[],
+  payment?: {
+    paymentMethod?: string;
+    paymentStatus?: "paid" | "unpaid";
+    razorpayPaymentId?: string;
+    total?: number;
+    subtotal?: number;
+    tax?: number;
+  }
 ) {
   const normalized = tableLabel.trim().toLowerCase();
   if (!normalized) return null;
@@ -261,6 +269,61 @@ export function attachQrOrderToTable(
       JSON.stringify(it.customizations || []),
       notes || "",
       now,
+      now
+    );
+  }
+
+  // If paid online (e.g. Razorpay), record an immediate bill/payment entry on the table session
+  if (payment?.paymentStatus === "paid" && Number(payment.total || 0) > 0) {
+    const existingBill = db
+      .prepare("SELECT * FROM table_bills WHERE session_id = ? ORDER BY created_at DESC LIMIT 1")
+      .get(sessionId) as { id: string; subtotal: number; tax: number; total: number; paid_amount: number } | undefined;
+
+    let billId = existingBill?.id;
+    const paidAmt = Number(payment.total || 0);
+    if (!existingBill) {
+      billId = uid("bill");
+      db.prepare(
+        `INSERT INTO table_bills (id, bill_number, session_id, table_id, table_number, subtotal, tax, discount, total, paid_amount, status, created_at, paid_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 'paid', ?, ?)`
+      ).run(
+        billId,
+        `BILL-${Date.now().toString().slice(-6)}`,
+        sessionId,
+        match.id,
+        match.table_number,
+        Number(payment.subtotal || paidAmt),
+        Number(payment.tax || 0),
+        paidAmt,
+        paidAmt,
+        now,
+        now
+      );
+    } else {
+      const nextTotal = Number(existingBill.total) + paidAmt;
+      const nextPaid = Number(existingBill.paid_amount) + paidAmt;
+      db.prepare(
+        "UPDATE table_bills SET subtotal = subtotal + ?, tax = tax + ?, total = ?, paid_amount = ?, status = ? WHERE id = ?"
+      ).run(
+        Number(payment.subtotal || paidAmt),
+        Number(payment.tax || 0),
+        nextTotal,
+        nextPaid,
+        nextPaid >= nextTotal ? "paid" : "partial",
+        billId
+      );
+    }
+
+    db.prepare(
+      `INSERT INTO table_payments (id, bill_id, session_id, amount, method, reference, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      uid("pay"),
+      billId,
+      sessionId,
+      paidAmt,
+      payment.paymentMethod || "Razorpay",
+      payment.razorpayPaymentId || "",
       now
     );
   }

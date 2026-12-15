@@ -226,6 +226,12 @@ export function initPlatformSchema(db: Database.Database) {
   if (!ordCols.some((c) => c.name === "restaurant_id")) {
     db.exec("ALTER TABLE orders ADD COLUMN restaurant_id TEXT NOT NULL DEFAULT 'rest-nord-flagship'");
   }
+  if (!ordCols.some((c) => c.name === "payment_status")) {
+    db.exec("ALTER TABLE orders ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'unpaid'");
+  }
+  if (!ordCols.some((c) => c.name === "razorpay_payment_id")) {
+    db.exec("ALTER TABLE orders ADD COLUMN razorpay_payment_id TEXT NOT NULL DEFAULT ''");
+  }
 
   initPosSchema(db);
   seedPlatformData(db);

@@ -84,7 +84,10 @@ export interface OrderRecord {
   tax: number;
   total: number;
   status: OrderStatus;
-  channel: "web" | "whatsapp";
+  channel: "web" | "whatsapp" | "qr" | "pos";
+  payment_method?: string;
+  payment_status?: "paid" | "unpaid" | "partial";
+  razorpay_payment_id?: string;
   created_at: string;
 }
 

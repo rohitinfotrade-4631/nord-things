@@ -13,6 +13,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { getThemeTokens, type PanelTheme } from "@/components/DashboardShell";
+import { openRazorpayCheckout } from "@/lib/razorpay-client";
 import type {
   PlatformInvoice,
   RestaurantRecord,
@@ -48,6 +49,7 @@ export function SuperAdminBusiness({
 }: Props) {
   const t = getThemeTokens(theme);
   const [confirmDelId, setConfirmDelId] = useState<string | null>(null);
+  const [payErr, setPayErr] = useState("");
 
   // Create restaurant form
   const [rName, setRName] = useState("");
@@ -428,6 +430,11 @@ export function SuperAdminBusiness({
   if (mode === "billing") {
     return (
       <div className="space-y-6">
+        {payErr && (
+          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-400">
+            {payErr}
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className={`text-xs ${t.muted}`}>
             Platform-level subscription invoices and payment collection across registered restaurants.
@@ -484,12 +491,32 @@ export function SuperAdminBusiness({
                     </td>
                     <td className="px-4 py-3 text-right">
                       {inv.status !== "paid" && (
-                        <button
-                          onClick={() => updateInvoiceStatus(inv.id, "paid")}
-                          className="rounded bg-emerald-600 px-2.5 py-1 text-[10px] font-medium text-white"
-                        >
-                          Mark Paid
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            onClick={async () => {
+                              try {
+                                setPayErr("");
+                                await openRazorpayCheckout({
+                                  amountInRupees: inv.amount,
+                                  receipt: inv.invoice_number,
+                                  description: `${inv.restaurant_name} — ${inv.plan_name}`,
+                                });
+                                await updateInvoiceStatus(inv.id, "paid");
+                              } catch (err) {
+                                setPayErr(err instanceof Error ? err.message : "Payment failed");
+                              }
+                            }}
+                            className="rounded bg-[#0C2444] px-2.5 py-1 text-[10px] font-medium text-white hover:bg-[#143766]"
+                          >
+                            Pay via Razorpay
+                          </button>
+                          <button
+                            onClick={() => updateInvoiceStatus(inv.id, "paid")}
+                            className="rounded bg-emerald-600 px-2.5 py-1 text-[10px] font-medium text-white"
+                          >
+                            Mark Paid
+                          </button>
+                        </div>
                       )}
                     </td>
                   </tr>

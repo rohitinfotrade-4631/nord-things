@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { OrderRecord } from "@/types";
 import { formatINR, useCart } from "@/context/CartContext";
+import { openRazorpayCheckout } from "@/lib/razorpay-client";
 import { OtpVerifyBox } from "./OtpVerifyBox";
 
 const ORDERS_STORAGE_KEY = "nord_things_my_orders_v1";
@@ -47,6 +48,7 @@ export function CartDrawer({
   const [customerEmail, setCustomerEmail] = useState("");
   const [deliveryType, setDeliveryType] = useState<"dine_in" | "pickup" | "delivery">("dine_in");
   const [tableOrAddress, setTableOrAddress] = useState("");
+  const [paymentMode, setPaymentMode] = useState<"online" | "counter">("online");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -55,6 +57,12 @@ export function CartDrawer({
 
   useEffect(() => {
     try {
+      const params = new URLSearchParams(window.location.search);
+      const tbl = params.get("table");
+      if (tbl) {
+        setDeliveryType("dine_in");
+        setTableOrAddress(tbl);
+      }
       const saved = localStorage.getItem(ORDERS_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
@@ -154,10 +162,40 @@ export function CartDrawer({
     setError("");
     setSubmitting(true);
     try {
+      let paymentMethod = "Pay at Counter";
+      let paymentStatus: "paid" | "unpaid" = "unpaid";
+      let razorpayPaymentId = "";
+
+      if (paymentMode === "online") {
+        const verified = await openRazorpayCheckout({
+          amountInRupees: total,
+          receipt: `ord_${Date.now()}`,
+          description: "Nord Things Online Order",
+          customerName: customerName.trim(),
+          customerPhone: customerPhone.trim(),
+          customerEmail: customerEmail.trim(),
+        });
+        paymentMethod = "Razorpay";
+        paymentStatus = "paid";
+        razorpayPaymentId = verified.payment_id;
+      }
+
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(buildOrderPayload("web")),
+        body: JSON.stringify({
+          ...buildOrderPayload("web"),
+          table_or_address:
+            deliveryType === "dine_in" && !tableOrAddress.trim()
+              ? "Table 01"
+              : tableOrAddress.trim(),
+          payment_method: paymentMethod,
+          payment_status: paymentStatus,
+          razorpay_payment_id: razorpayPaymentId,
+          notes: `${notes.trim()}${
+            razorpayPaymentId ? `${notes.trim() ? " | " : ""}Razorpay: ${razorpayPaymentId}` : ""
+          }`,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -169,8 +207,8 @@ export function CartDrawer({
       persistOrders([placed, ...myOrders]);
       clearCart();
       setStep("confirmed");
-    } catch {
-      setError("Network error while placing order.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Payment or order failed.");
     } finally {
       setSubmitting(false);
     }
@@ -608,13 +646,63 @@ export function CartDrawer({
                       onChange={(e) => setTableOrAddress(e.target.value)}
                       placeholder={
                         deliveryType === "dine_in"
-                          ? "Table 04"
+                          ? "Table 01 (auto-assigns to Table POS)"
                           : deliveryType === "delivery"
                           ? "Street, Apartment, Landmark"
                           : "In 25 minutes"
                       }
                       className="w-full px-4 py-3 rounded-xl bg-[#070606] border border-[#D4A857]/25 text-sm text-[#F7F3EB] focus:outline-none focus:border-[#D4A857]"
                     />
+                    {deliveryType === "dine_in" && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {["Table 01", "Table 02", "Table 03", "Table 04", "Table 05", "Table 06", "Table 07", "Table 08"].map(
+                          (tbl) => (
+                            <button
+                              key={tbl}
+                              type="button"
+                              onClick={() => setTableOrAddress(tbl)}
+                              className={`rounded-lg px-2.5 py-1 text-[10px] uppercase tracking-wider border transition-colors cursor-pointer ${
+                                tableOrAddress === tbl
+                                  ? "bg-[#D4A857] text-[#070606] border-[#D4A857] font-semibold"
+                                  : "bg-[#070606] text-[#B8AD9E] border-[#D4A857]/20"
+                              }`}
+                            >
+                              {tbl}
+                            </button>
+                          )
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-[0.18em] text-[#B8AD9E] mb-1.5">
+                      Payment Method
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMode("online")}
+                        className={`py-2.5 rounded-xl text-xs uppercase tracking-[0.12em] border transition-all cursor-pointer ${
+                          paymentMode === "online"
+                            ? "bg-[#D4A857] text-[#070606] border-[#D4A857] font-semibold"
+                            : "bg-[#070606] text-[#B8AD9E] border-[#D4A857]/20"
+                        }`}
+                      >
+                        Online Pay (Razorpay)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMode("counter")}
+                        className={`py-2.5 rounded-xl text-xs uppercase tracking-[0.12em] border transition-all cursor-pointer ${
+                          paymentMode === "counter"
+                            ? "bg-[#D4A857] text-[#070606] border-[#D4A857] font-semibold"
+                            : "bg-[#070606] text-[#B8AD9E] border-[#D4A857]/20"
+                        }`}
+                      >
+                        Pay at Counter
+                      </button>
+                    </div>
                   </div>
 
                   <div>

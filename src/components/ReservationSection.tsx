@@ -18,6 +18,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { ReservationRecord } from "@/types";
+import { openRazorpayCheckout } from "@/lib/razorpay-client";
 import { OtpVerifyBox } from "./OtpVerifyBox";
 
 const TABLE_TYPES = [
@@ -89,6 +90,7 @@ export function ReservationSection({
   const [guests, setGuests] = useState(2);
   const [specialRequests, setSpecialRequests] = useState("");
   const [advanceAccepted, setAdvanceAccepted] = useState(true);
+  const [paymentMode, setPaymentMode] = useState<"online" | "counter">("online");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [confirmedReservation, setConfirmedReservation] =
@@ -174,6 +176,18 @@ export function ReservationSection({
     setError("");
     setSubmitting(true);
     try {
+      let paymentNote = "Advance: Pay at Counter";
+      if (paymentMode === "online") {
+        const verified = await openRazorpayCheckout({
+          amountInRupees: advanceAmount,
+          receipt: `res_${Date.now()}`,
+          description: `Table Reservation Deposit (${selectedTable.label})`,
+          customerName: customerName.trim(),
+          customerPhone: phone.trim(),
+        });
+        paymentNote = `Razorpay Paid: ${verified.payment_id}`;
+      }
+
       const res = await fetch("/api/reservations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -185,7 +199,7 @@ export function ReservationSection({
           guests,
           table_type: selectedTable.label,
           advance_amount: advanceAmount,
-          special_requests: specialRequests.trim(),
+          special_requests: `${specialRequests.trim()}${specialRequests.trim() ? " | " : ""}${paymentNote}`,
         }),
       });
       const data = await res.json();
@@ -196,8 +210,8 @@ export function ReservationSection({
       const created = data.reservation as ReservationRecord;
       setConfirmedReservation(created);
       persistReservations([created, ...myReservations]);
-    } catch {
-      setError("Network error while submitting reservation.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Payment or reservation failed.");
     } finally {
       setSubmitting(false);
     }
@@ -512,6 +526,31 @@ export function ReservationSection({
                     </div>
                   </div>
                   <span className="font-serif text-2xl text-[#D4A857]">₹{advanceAmount}</span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMode("online")}
+                    className={`py-2.5 rounded-xl text-xs uppercase tracking-[0.12em] border transition-all cursor-pointer ${
+                      paymentMode === "online"
+                        ? "bg-[#D4A857] text-[#070606] border-[#D4A857] font-semibold"
+                        : "bg-[#070606] text-[#B8AD9E] border-[#D4A857]/20"
+                    }`}
+                  >
+                    Pay Online (Razorpay)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMode("counter")}
+                    className={`py-2.5 rounded-xl text-xs uppercase tracking-[0.12em] border transition-all cursor-pointer ${
+                      paymentMode === "counter"
+                        ? "bg-[#D4A857] text-[#070606] border-[#D4A857] font-semibold"
+                        : "bg-[#070606] text-[#B8AD9E] border-[#D4A857]/20"
+                    }`}
+                  >
+                    Pay at Counter
+                  </button>
                 </div>
 
                 <label className="flex items-start gap-2.5 text-xs text-[#F3E6CE] cursor-pointer pt-1">

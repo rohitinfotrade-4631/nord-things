@@ -21,6 +21,7 @@ import {
   Utensils,
 } from "lucide-react";
 import { getThemeTokens, type PanelTheme } from "@/components/DashboardShell";
+import { openRazorpayCheckout } from "@/lib/razorpay-client";
 import type {
   AdminOrder,
   PosOverviewData,
@@ -105,7 +106,7 @@ export function AdminPosKds({
   // Table Grid Filters & Views
   const [tableSearch, setTableSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [posSubView, setPosSubView] = useState<"tables" | "history" | "settings">("tables");
+  const [posSubView, setPosSubView] = useState<"tables" | "online" | "history" | "settings">("tables");
 
   // Menu selection inside Table POS
   const [selectedCat, setSelectedCat] = useState<string>("all");
@@ -1175,6 +1176,7 @@ export function AdminPosKds({
                     <option value="UPI">UPI</option>
                     <option value="Cash">Cash</option>
                     <option value="Card">Card</option>
+                    <option value="Razorpay">Razorpay (Test)</option>
                     <option value="Other">Other</option>
                   </select>
                   <input
@@ -1184,7 +1186,56 @@ export function AdminPosKds({
                     className={`rounded-lg px-2.5 py-2 text-xs ${t.input}`}
                   />
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={async () => {
+                      const amt = Number(payAmount || 0);
+                      try {
+                        setBusy(true);
+                        setErrorMsg("");
+                        const verified = await openRazorpayCheckout({
+                          amountInRupees: amt,
+                          receipt: selectedSession.bill?.bill_number || selectedSession.id,
+                          description: `${selectedTable.table_number} Bill Settlement`,
+                          customerName: selectedSession.customer_name,
+                          customerPhone: selectedSession.customer_phone,
+                        });
+                        const updated = await posAction(
+                          {
+                            action: "record_payment",
+                            sessionId: selectedSession.id,
+                            amount: amt,
+                            method: "Razorpay",
+                            reference: verified.payment_id,
+                          },
+                          `Razorpay payment verified (${verified.payment_id})`
+                        );
+                        if (updated) {
+                          const stillActive = updated.activeSessions.find(
+                            (s) => s.id === selectedSession.id
+                          );
+                          if (!stillActive) {
+                            setShowBillModal(false);
+                            setSelectedTableId(null);
+                            onRefreshOrders?.();
+                          } else if (stillActive.bill) {
+                            setPayAmount(
+                              String(Math.max(0, stillActive.bill.total - stillActive.bill.paid_amount))
+                            );
+                          }
+                        }
+                      } catch (err) {
+                        setErrorMsg(err instanceof Error ? err.message : "Razorpay payment failed");
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0C2444] px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-[#143766] disabled:opacity-50"
+                  >
+                    <CreditCard className="h-3.5 w-3.5" /> Pay via Razorpay
+                  </button>
                   <button
                     type="button"
                     disabled={busy}
@@ -1295,6 +1346,17 @@ export function AdminPosKds({
             }`}
           >
             <Utensils className="h-3.5 w-3.5" /> Floor Tables ({posData.tables.filter((x) => x.is_active).length})
+          </button>
+          <button
+            onClick={() => {
+              setPosSubView("online");
+              onRefreshOrders?.();
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium ${
+              posSubView === "online" ? t.primaryBtn : t.secondaryBtn
+            }`}
+          >
+            <CreditCard className="h-3.5 w-3.5" /> Online &amp; QR Orders ({orders.filter((o) => String(o.channel) !== "pos").length})
           </button>
           <button
             onClick={() => setPosSubView("history")}
@@ -1411,17 +1473,198 @@ export function AdminPosKds({
                     <span className={t.muted}>
                       {session ? session.customer_name : "Tap to start order"}
                     </span>
-                    {session && (
-                      <span className={`inline-flex items-center gap-1 font-medium ${t.muted}`}>
-                        <Clock className="h-3 w-3" /> {formatDuration(session.opened_at)}
-                      </span>
-                    )}
+                    <div className="flex items-center gap-2">
+                      {session?.bill?.status === "paid" && (
+                        <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-500">
+                          Paid
+                        </span>
+                      )}
+                      {session && (
+                        <span className={`inline-flex items-center gap-1 font-medium ${t.muted}`}>
+                          <Clock className="h-3 w-3" /> {formatDuration(session.opened_at)}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </button>
               );
             })}
           </div>
         </>
+      )}
+
+      {posSubView === "online" && (
+        <div className={`rounded-xl overflow-hidden ${t.card}`}>
+          <div className={`flex flex-wrap items-center justify-between gap-2 border-b px-5 py-4 ${t.border}`}>
+            <div>
+              <h3 className={`text-sm font-semibold ${t.heading}`}>
+                Website &amp; QR Menu Orders (Auto-Synced to Table POS)
+              </h3>
+              <p className={`text-xs ${t.muted}`}>
+                Track payment status (Online Razorpay vs Pay at Counter) and manage incoming orders.
+              </p>
+            </div>
+            <button
+              onClick={() => {
+                refreshPos();
+                onRefreshOrders?.();
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs ${t.secondaryBtn}`}
+            >
+              <RefreshCw className="h-3.5 w-3.5" /> Refresh Orders
+            </button>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className={t.tableHead}>
+                <tr>
+                  <th className="px-4 py-3">Order #</th>
+                  <th className="px-4 py-3">Guest &amp; Table / Mode</th>
+                  <th className="px-4 py-3">Selected Items</th>
+                  <th className="px-4 py-3">Total</th>
+                  <th className="px-4 py-3">Payment Status</th>
+                  <th className="px-4 py-3">Order Status</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orders
+                  .filter((o) => String(o.channel) !== "pos")
+                  .map((o) => {
+                    const isPaid = o.payment_status === "paid";
+                    const matchingTable = posData.tables.find(
+                      (tb) =>
+                        o.delivery_type === "dine_in" &&
+                        o.table_or_address &&
+                        (tb.table_number.toLowerCase() === o.table_or_address.trim().toLowerCase() ||
+                          tb.table_number.replace(/\D/g, "") ===
+                            o.table_or_address.replace(/\D/g, ""))
+                    );
+                    return (
+                      <tr key={o.id} className={t.tableRow}>
+                        <td className="px-4 py-3">
+                          <p className={`font-semibold ${t.heading}`}>{o.order_number}</p>
+                          <p className={`text-[10px] uppercase ${t.muted}`}>{o.channel}</p>
+                        </td>
+                        <td className="px-4 py-3">
+                          <p className={`font-medium ${t.heading}`}>{o.customer_name}</p>
+                          <p className={`text-[11px] ${t.muted}`}>
+                            {o.delivery_type.replace("_", " ")} • {o.table_or_address || "Counter"}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3 max-w-[220px]">
+                          <p className="truncate">
+                            {o.items.map((it) => `${it.quantity}× ${it.name}`).join(", ")}
+                          </p>
+                        </td>
+                        <td className={`px-4 py-3 font-semibold ${t.heading}`}>₹{o.total}</td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                              isPaid
+                                ? "bg-emerald-500/15 text-emerald-500"
+                                : "bg-amber-500/15 text-amber-500"
+                            }`}
+                          >
+                            {isPaid
+                              ? `Paid (${o.payment_method || "Razorpay"})`
+                              : `Unpaid (${o.payment_method || "Pay at Counter"})`}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <select
+                            value={o.status}
+                            onChange={(e) => updateOrderStatus(o.id, e.target.value)}
+                            className={`rounded px-2 py-1 text-[11px] ${t.input}`}
+                          >
+                            <option value="pending">Pending</option>
+                            <option value="preparing">Preparing</option>
+                            <option value="ready">Ready</option>
+                            <option value="completed">Completed</option>
+                            <option value="cancelled">Cancelled</option>
+                          </select>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="inline-flex flex-wrap justify-end gap-1.5">
+                            {!isPaid && (
+                              <>
+                                <button
+                                  onClick={async () => {
+                                    const res = await fetch("/api/orders", {
+                                      method: "PATCH",
+                                      headers: { "Content-Type": "application/json" },
+                                      body: JSON.stringify({
+                                        id: o.id,
+                                        payment_status: "paid",
+                                        payment_method: "Pay at Counter",
+                                      }),
+                                    });
+                                    const d = await res.json();
+                                    if (res.ok && d.order) onOrderUpdated(d.order);
+                                  }}
+                                  className="rounded bg-emerald-600 px-2 py-1 text-[10px] font-medium text-white"
+                                >
+                                  Mark Paid
+                                </button>
+                                <button
+                                  onClick={async () => {
+                                    try {
+                                      setErrorMsg("");
+                                      const verified = await openRazorpayCheckout({
+                                        amountInRupees: o.total,
+                                        receipt: o.order_number,
+                                        description: `Order ${o.order_number}`,
+                                        customerName: o.customer_name,
+                                        customerPhone: o.customer_phone,
+                                      });
+                                      const res = await fetch("/api/orders", {
+                                        method: "PATCH",
+                                        headers: { "Content-Type": "application/json" },
+                                        body: JSON.stringify({
+                                          id: o.id,
+                                          payment_status: "paid",
+                                          payment_method: "Razorpay",
+                                          razorpay_payment_id: verified.payment_id,
+                                        }),
+                                      });
+                                      const d = await res.json();
+                                      if (res.ok && d.order) onOrderUpdated(d.order);
+                                    } catch (err) {
+                                      setErrorMsg(
+                                        err instanceof Error ? err.message : "Payment failed"
+                                      );
+                                    }
+                                  }}
+                                  className="rounded bg-[#0C2444] px-2 py-1 text-[10px] font-medium text-white"
+                                >
+                                  Razorpay
+                                </button>
+                              </>
+                            )}
+                            {matchingTable && (
+                              <button
+                                onClick={() => setSelectedTableId(matchingTable.id)}
+                                className={`rounded px-2 py-1 text-[10px] font-medium ${t.secondaryBtn}`}
+                              >
+                                Open {matchingTable.table_number}
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                {orders.filter((o) => String(o.channel) !== "pos").length === 0 && (
+                  <tr>
+                    <td colSpan={7} className={`px-4 py-8 text-center ${t.muted}`}>
+                      No online or QR orders yet.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
       )}
 
       {posSubView === "history" && (

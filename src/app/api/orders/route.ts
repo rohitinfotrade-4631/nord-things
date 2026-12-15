@@ -63,12 +63,16 @@ export async function POST(req: NextRequest) {
     const channel = body.channel === "whatsapp" ? "whatsapp" : body.channel === "qr" ? "qr" : "web";
     const tableOrAddress = String(body.table_or_address || "");
     const deliveryType = String(body.delivery_type || "dine_in");
+    const paymentMethod = String(body.payment_method || "Pay at Counter");
+    const paymentStatus = body.payment_status === "paid" ? "paid" : "unpaid";
+    const razorpayPaymentId = String(body.razorpay_payment_id || "");
 
     db.prepare(`
       INSERT INTO orders (
         id, order_number, customer_name, customer_phone, customer_email,
-        delivery_type, table_or_address, notes, items_json, subtotal, tax, total, status, channel, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+        delivery_type, table_or_address, notes, items_json, subtotal, tax, total, status, channel,
+        payment_method, payment_status, razorpay_payment_id, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?)
     `).run(
       id,
       orderNumber,
@@ -83,6 +87,9 @@ export async function POST(req: NextRequest) {
       tax,
       total,
       channel,
+      paymentMethod,
+      paymentStatus,
+      razorpayPaymentId,
       now
     );
 
@@ -94,7 +101,15 @@ export async function POST(req: NextRequest) {
         customerName,
         customerPhone,
         String(body.notes || ""),
-        items
+        items,
+        {
+          paymentMethod,
+          paymentStatus,
+          razorpayPaymentId,
+          subtotal,
+          tax,
+          total,
+        }
       );
     }
 
@@ -114,18 +129,39 @@ export async function PATCH(req: NextRequest) {
   try {
     const body = await req.json();
     const id = String(body.id || "");
-    const status = String(body.status || "");
-    const allowed = ["pending", "preparing", "ready", "completed", "cancelled"];
-    if (!id || !allowed.includes(status)) {
-      return NextResponse.json({ error: "Invalid order id or status" }, { status: 400 });
+    if (!id) {
+      return NextResponse.json({ error: "Invalid order id" }, { status: 400 });
     }
 
     const db = getDb();
-    db.prepare("UPDATE orders SET status = ? WHERE id = ?").run(status, id);
-    const updated = db.prepare("SELECT * FROM orders WHERE id = ?").get(id) as Record<string, unknown> | undefined;
-    if (!updated) {
+    const existing = db.prepare("SELECT * FROM orders WHERE id = ?").get(id) as Record<string, unknown> | undefined;
+    if (!existing) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
+
+    const allowed = ["pending", "preparing", "ready", "completed", "cancelled"];
+    const nextStatus =
+      body.status && allowed.includes(String(body.status))
+        ? String(body.status)
+        : String(existing.status);
+    const nextPayStatus =
+      body.payment_status === "paid" || body.payment_status === "unpaid"
+        ? String(body.payment_status)
+        : String(existing.payment_status || "unpaid");
+    const nextPayMethod =
+      body.payment_method !== undefined
+        ? String(body.payment_method)
+        : String(existing.payment_method || "Pay at Counter");
+    const nextRzpId =
+      body.razorpay_payment_id !== undefined
+        ? String(body.razorpay_payment_id)
+        : String(existing.razorpay_payment_id || "");
+
+    db.prepare(
+      "UPDATE orders SET status = ?, payment_status = ?, payment_method = ?, razorpay_payment_id = ? WHERE id = ?"
+    ).run(nextStatus, nextPayStatus, nextPayMethod, nextRzpId, id);
+
+    const updated = db.prepare("SELECT * FROM orders WHERE id = ?").get(id) as Record<string, unknown>;
     return NextResponse.json({ order: mapOrderRow(updated) });
   } catch (err) {
     console.error("PATCH /api/orders error:", err);

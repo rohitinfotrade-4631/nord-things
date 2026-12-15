@@ -1164,6 +1164,9 @@ export function mapOrderRow(row: Record<string, unknown>): OrderRecord {
     total: Number(row.total || 0),
     status: (row.status as OrderRecord["status"]) || "pending",
     channel: (row.channel as OrderRecord["channel"]) || "web",
+    payment_method: String(row.payment_method || "Pay at Counter"),
+    payment_status: (row.payment_status as OrderRecord["payment_status"]) || "unpaid",
+    razorpay_payment_id: String(row.razorpay_payment_id || ""),
     created_at: String(row.created_at),
   };
 }
