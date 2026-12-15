@@ -2,12 +2,14 @@ import React from "react";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/auth";
 import {
+  getCmsConfig,
   getDb,
   mapCategoryRow,
   mapMenuItemRow,
   mapOrderRow,
   mapReservationRow,
 } from "@/lib/db";
+import { getPosOverview } from "@/lib/db-pos";
 import { AdminDashboardClient } from "@/components/AdminDashboardClient";
 import type {
   AdminOrder,
@@ -16,6 +18,7 @@ import type {
   InventoryLog,
   LoyaltyAccount,
   LoyaltyCampaign,
+  PosOverviewData,
   StaffMember,
   WhatsAppLog,
 } from "@/components/admin/AdminTypes";
@@ -98,6 +101,9 @@ export default async function AdminPage() {
     .prepare("SELECT * FROM whatsapp_logs WHERE restaurant_id = ? ORDER BY created_at DESC LIMIT 50")
     .all(restId) as WhatsAppLog[];
 
+  const cms = getCmsConfig(db);
+  const posData = getPosOverview(db, restId, Number(cms.commerce?.gstPercent ?? 5)) as unknown as PosOverviewData;
+
   return (
     <AdminDashboardClient
       username={session.sub}
@@ -114,6 +120,7 @@ export default async function AdminPage() {
       initialLoyaltyAccounts={loyaltyAccounts}
       initialLoyaltyCampaigns={loyaltyCampaigns}
       initialWhatsappLogs={whatsappLogs}
+      initialPosData={posData}
     />
   );
 }

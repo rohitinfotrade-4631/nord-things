@@ -1,5 +1,6 @@
 import type Database from "better-sqlite3";
 import crypto from "node:crypto";
+import { initPosSchema } from "./db-pos";
 
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(8).toString("hex");
@@ -226,6 +227,7 @@ export function initPlatformSchema(db: Database.Database) {
     db.exec("ALTER TABLE orders ADD COLUMN restaurant_id TEXT NOT NULL DEFAULT 'rest-nord-flagship'");
   }
 
+  initPosSchema(db);
   seedPlatformData(db);
 }
 

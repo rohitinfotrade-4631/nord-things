@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCmsConfig, getDb, mapOrderRow, newId } from "@/lib/db";
 import { getAdminSession } from "@/lib/auth";
+import { attachQrOrderToTable } from "@/lib/db-pos";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +60,10 @@ export async function POST(req: NextRequest) {
     const orderNumber = `NT-${Math.floor(1000 + Math.random() * 9000)}`;
     const now = new Date().toISOString();
 
+    const channel = body.channel === "whatsapp" ? "whatsapp" : body.channel === "qr" ? "qr" : "web";
+    const tableOrAddress = String(body.table_or_address || "");
+    const deliveryType = String(body.delivery_type || "dine_in");
+
     db.prepare(`
       INSERT INTO orders (
         id, order_number, customer_name, customer_phone, customer_email,
@@ -70,16 +75,28 @@ export async function POST(req: NextRequest) {
       customerName,
       customerPhone,
       String(body.customer_email || ""),
-      String(body.delivery_type || "dine_in"),
-      String(body.table_or_address || ""),
+      deliveryType,
+      tableOrAddress,
       String(body.notes || ""),
       JSON.stringify(items),
       subtotal,
       tax,
       total,
-      body.channel === "whatsapp" ? "whatsapp" : "web",
+      channel,
       now
     );
+
+    if (deliveryType === "dine_in" && tableOrAddress) {
+      attachQrOrderToTable(
+        db,
+        "rest-nord-flagship",
+        tableOrAddress,
+        customerName,
+        customerPhone,
+        String(body.notes || ""),
+        items
+      );
+    }
 
     const created = db.prepare("SELECT * FROM orders WHERE id = ?").get(id) as Record<string, unknown>;
     return NextResponse.json({ order: mapOrderRow(created) }, { status: 201 });

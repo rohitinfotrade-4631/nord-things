@@ -31,6 +31,7 @@ import type {
   InventoryLog,
   LoyaltyAccount,
   LoyaltyCampaign,
+  PosOverviewData,
   StaffMember,
   WhatsAppLog,
 } from "@/components/admin/AdminTypes";
@@ -51,6 +52,7 @@ interface AdminDashboardClientProps {
   initialLoyaltyAccounts: LoyaltyAccount[];
   initialLoyaltyCampaigns: LoyaltyCampaign[];
   initialWhatsappLogs: WhatsAppLog[];
+  initialPosData: PosOverviewData;
 }
 
 export function AdminDashboardClient({
@@ -68,6 +70,7 @@ export function AdminDashboardClient({
   initialLoyaltyAccounts,
   initialLoyaltyCampaigns,
   initialWhatsappLogs,
+  initialPosData,
 }: AdminDashboardClientProps) {
   const router = useRouter();
   const [theme, toggleTheme] = usePanelTheme();
@@ -189,10 +192,18 @@ export function AdminDashboardClient({
           categories={initialCategories}
           items={initialItems}
           orders={orders}
+          initialPosData={initialPosData}
           onOrderCreated={(order) => setOrders((prev) => [order, ...prev])}
           onOrderUpdated={(order) =>
             setOrders((prev) => prev.map((o) => (o.id === order.id ? order : o)))
           }
+          onRefreshOrders={async () => {
+            const res = await fetch("/api/orders");
+            if (res.ok) {
+              const d = await res.json();
+              if (Array.isArray(d.orders)) setOrders(d.orders);
+            }
+          }}
         />
       )}
 
